@@ -4,6 +4,12 @@ Every push to `main` publishes a new patch version automatically (see `version.j
 not manually tagged), so not every version number gets its own entry here. This file tracks what
 actually changed.
 
+## Unreleased
+
+- Optional per-caller destination allowlist (`Callers`): a keyed caller (`/c/{key}/v1/...`) may register jobs only
+  for its own destinations, anything else is `403` at registration. Without `Callers`, unchanged.
+- Tests pin that a recurring job forwards the registering request's headers.
+
 ## 0.3
 
 - `enqueue` takes `jobKey` (dedupe), `owner`, `keepResult`, `resultTtl`, `attempts`, `timeout` and `queue`; all

@@ -97,7 +97,14 @@ var generatedPassword = options.DashboardEnabled && options.DashboardAuthMode ==
 if (generatedPassword)
     dashboardPassword = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(12)).ToLowerInvariant();
 
+builder.Services.AddSingleton<CallerGate>();
+
 var app = builder.Build();
+
+// Per-caller destination allowlist (top-level Callers config); a no-op when none is configured.
+var callerGate = app.Services.GetRequiredService<CallerGate>();
+app.Use((http, next) => callerGate.Handle(http, next));
+app.UseRouting();   // after the gate, so routes match the path with /c/{key} stripped
 
 app.MapHealthChecks("/health");
 app.MapSchedulerApi();
