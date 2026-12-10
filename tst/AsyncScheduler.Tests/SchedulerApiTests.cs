@@ -37,6 +37,17 @@ public class SchedulerApiTests : IAsyncLifetime
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
+    public async Task Recurring_forwards_the_registering_callers_headers()
+    {
+        var req = new HttpRequestMessage(HttpMethod.Post, $"/v1/jobs/http/recurring?name=h&id=1&cron=*/2%20*%20*%20*%20*%20*&destinationUrl={Dest("/rec-hdr")}");
+        req.Headers.Add("X-Trace", "rec");
+        Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(req, Ct)).StatusCode);
+        Assert.True(await Receiver.WaitFor(() => receiver.To("/rec-hdr").Any(), Patience));
+        Assert.Equal("rec", receiver.To("/rec-hdr").First().Headers["X-Trace"]);
+        await client.DeleteAsync("/v1/jobs/recurring/h-1", Ct);
+    }
+
+    [Fact]
     public async Task Health_is_ok()
     {
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health", Ct)).StatusCode);

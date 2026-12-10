@@ -174,6 +174,25 @@ Jobs__0__Method: POST                          #            "Method": "POST" } ]
   Only jobs registered from config are tracked, so recurring jobs created through the API are never touched.
   A job you also created through the API under the same id as a config entry is treated as config's.
 
+## Caller allowlist (optional)
+
+The scheduler calls whatever `destinationUrl` it is given, so without this any caller can make it call anything it
+can reach. Declare `Callers` to tie each caller to its own destinations. With no `Callers` the API is open as before.
+
+```yaml
+Callers__0__Name: billing                        # appsettings.json: "Callers": [ { "Name": "billing",
+Callers__0__Key_FILE: /run/secrets/billing-key   #   "Key": "...", "Destinations": [ "http://billing:8080/internal/jobs/" ] } ]
+Callers__0__Destinations__0: http://billing:8080/internal/jobs/
+```
+
+- With callers declared, every `/v1` call goes through `/c/{key}/v1/...` (e.g. a client base address of
+  `http://scheduler:8080/c/<key>/`); without a known key it answers `401`. `/health` and the dashboard are unchanged.
+- `schedule`, `enqueue` and `recurring` answer `403` with `{error, allowed}` when `destinationUrl` is not under one of
+  the caller's `Destinations`: same scheme, host and port, and the path starts with the entry's path on a `/` boundary.
+- The key is in the path, never a header, so it is not forwarded to the destination. Keys are at least 16 characters;
+  a malformed entry fails startup. Config `Jobs` are not checked (they are the operator's own).
+- Any known caller may still delete jobs and read kept results by key, as before.
+
 ## Configuration
 
 Settings come from environment variables (`Section__Key`), an optional mounted `appsettings.json`, or both — env

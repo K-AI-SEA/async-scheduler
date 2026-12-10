@@ -19,22 +19,24 @@ public static partial class SchedulerApi
 
     public static void MapSchedulerApi(this IEndpointRouteBuilder app)
     {
-        app.MapPost("/v1/jobs/http/schedule", async (HttpRequest request, IBackgroundJobClient jobs,
+        app.MapPost("/v1/jobs/http/schedule", async (HttpRequest request, IBackgroundJobClient jobs, CallerGate gate,
             [FromQuery] DateTime scheduledTime, [FromQuery] string destinationUrl, [FromQuery] string method = "POST") =>
         {
             if (!IsHttpUrl(HttpUtility.UrlDecode(destinationUrl))) return BadUrl();
+            if (gate.Check(request.HttpContext, HttpUtility.UrlDecode(destinationUrl)) is { } refused) return refused;
             var call = await ReadCall(request, HttpUtility.UrlDecode(destinationUrl), method);
             return Results.Ok(jobs.Schedule<HttpCallbackSender>(s => s.Send(call, default), CeilToSecond(new DateTimeOffset(scheduledTime))));
         })
         .Produces<string>().WithName("ScheduleJobV1").WithTags("Scheduler-V1");
 
         app.MapPost("/v1/jobs/http/enqueue", async (HttpRequest request, IBackgroundJobClient jobs, ResultStore results,
-            IOptions<SchedulerOptions> options, [FromQuery] int? delay, [FromQuery] string destinationUrl,
+            IOptions<SchedulerOptions> options, CallerGate gate, [FromQuery] int? delay, [FromQuery] string destinationUrl,
             [FromQuery] string method = "POST", [FromQuery] string? jobKey = null, [FromQuery] string? owner = null,
             [FromQuery] bool keepResult = false, [FromQuery] int? resultTtl = null, [FromQuery] int? timeout = null,
             [FromQuery] string? queue = null, [FromQuery] int? attempts = null) =>
         {
             if (!IsHttpUrl(HttpUtility.UrlDecode(destinationUrl))) return BadUrl();
+            if (gate.Check(request.HttpContext, HttpUtility.UrlDecode(destinationUrl)) is { } refused) return refused;
             if (ValidateEnqueue(options.Value, jobKey, owner, keepResult, resultTtl, timeout, queue, attempts) is { } error)
                 return Results.BadRequest(error);
 
@@ -108,11 +110,12 @@ public static partial class SchedulerApi
         .Produces(StatusCodes.Status202Accepted).Produces(StatusCodes.Status404NotFound)
         .WithName("GetJobResultV1").WithTags("Scheduler-V1");
 
-        app.MapPost("/v1/jobs/http/recurring", async (HttpRequest request, IRecurringJobManager recurring,
+        app.MapPost("/v1/jobs/http/recurring", async (HttpRequest request, IRecurringJobManager recurring, CallerGate gate,
             [FromQuery] string? name, [FromQuery] string? id, [FromQuery] string cron,
             [FromQuery] string destinationUrl, [FromQuery] string method = "POST") =>
         {
             if (!IsHttpUrl(destinationUrl)) return BadUrl();
+            if (gate.Check(request.HttpContext, destinationUrl) is { } refused) return refused;
             id ??= Guid.NewGuid().ToString();
             if (name != null) id = name + "-" + id;
             var call = await ReadCall(request, destinationUrl, method);
