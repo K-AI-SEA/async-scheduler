@@ -20,6 +20,8 @@ if (args.Contains("--healthcheck"))
 }
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Configuration.AddMountedConfigFile(builder.Environment.ContentRootPath,
+    Environment.GetEnvironmentVariable(MountedConfigFile.PathVariable));
 builder.Configuration.AddSecretFiles();
 
 builder.Services.AddOptions<SchedulerOptions>()

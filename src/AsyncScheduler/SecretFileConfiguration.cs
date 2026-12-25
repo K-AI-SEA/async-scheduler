@@ -14,6 +14,7 @@ public static class SecretFileConfiguration
         {
             var name = (string)e.Key;
             if (!name.EndsWith("_FILE", StringComparison.Ordinal) || e.Value is not string path) continue;
+            if (name == MountedConfigFile.PathVariable) continue;   // the config file itself, not a secret
             if (!File.Exists(path)) throw new FileNotFoundException($"{name} points at a missing file", path);
             values[name[..^"_FILE".Length].Replace("__", ":")] = File.ReadAllText(path).Trim();
         }

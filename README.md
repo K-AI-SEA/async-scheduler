@@ -195,8 +195,30 @@ Callers__0__Destinations__0: http://billing:8080/internal/jobs/
 
 ## Configuration
 
-Settings come from environment variables (`Section__Key`), an optional mounted `appsettings.json`, or both — env
-wins. Invalid configuration fails at startup with a clear message in the log.
+Settings come from environment variables (`Section__Key`), an optional [mounted config file](#config-file), or both —
+env wins. Invalid configuration fails at startup with a clear message in the log.
+
+<a id="config-file"></a>
+**Config file.** Keep your config outside the image and mount its folder at `/config`; `/config/appsettings.json` is
+read if it exists. Set `CONFIG_FILE` to require the file (recommended) or to use another path.
+
+```bash
+docker run -d -p 8080:8080 -v ./config:/config:ro -e CONFIG_FILE=/config/appsettings.json bklooste/async-scheduler:latest
+```
+
+```json
+{
+  "Scheduler": { "WorkerCount": 10 },
+  "Jobs": [ { "Id": "nightly-report", "Cron": "0 2 * * *", "Url": "http://reports:8080/run", "Method": "POST" } ]
+}
+```
+
+- With `CONFIG_FILE` set, a missing file **fails startup**. Without it the service starts on defaults, and with a durable
+  store that means an empty `Jobs` list, so the config jobs registered earlier are removed.
+- The file is read at startup only: restart to apply a change.
+- Lists merge **by position**: `Jobs__0__Url` in the environment overrides the first job in the file. Declare `Jobs` (and
+  `Callers`) in one place, not both.
+- Mounting a single file over `/app/appsettings.json` still works; `/config/appsettings.json` wins over it.
 
 | Env var | Type | Default | Description |
 |---|---|---|---|
@@ -217,6 +239,7 @@ wins. Invalid configuration fails at startup with a clear message in the log.
 | `Scheduler__DashboardAuthMode` | `Basic` \| `None` | `Basic` | `Basic` needs a password (below). `None` means you front it with your own auth proxy: the dashboard is then open to anything that can reach the port. |
 | `Scheduler__DashboardUsername` | string | `admin` | Basic-auth user. |
 | `Scheduler__DashboardPassword` | string | _(generated)_ | Basic-auth password. **If empty, a random one is generated at startup and written once to the log** so the default dashboard is never unauthenticated. Every replica generates its own, so set this in real deployments (use `_FILE` with a mounted secret). |
+| `CONFIG_FILE` | path | _(unset)_ | [Config file](#config-file) that must exist. Unset = `/config/appsettings.json` if present. |
 | `Jobs__N__Id/Cron/Url/Method` | | | Declarative recurring jobs (above). |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | url | _(unset)_ | Standard OpenTelemetry; unset = nothing exported. Also `OTEL_SERVICE_NAME` etc. Traces cover HTTP, jobs and Redis. |
 | `ASPNETCORE_HTTP_PORTS` | string | `8080` | Listening port. |
