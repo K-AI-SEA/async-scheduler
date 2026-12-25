@@ -123,9 +123,10 @@ if (options.DashboardEnabled)
     app.UseHangfireDashboard("/hangfire", new DashboardOptions { Authorization = [new AllowAllDashboardFilter()] });
 }
 
-ConfiguredJobs.Apply(app.Configuration, app.Services.GetRequiredService<IRecurringJobManager>(),
-    app.Services.GetRequiredService<JobStorage>(),
-    app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("ConfiguredJobs"), options.ReconcileConfigJobs);
+var jobsLogger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("ConfiguredJobs");
+StartupRetry.Run(() => ConfiguredJobs.Apply(app.Configuration, app.Services.GetRequiredService<IRecurringJobManager>(),
+        app.Services.GetRequiredService<JobStorage>(), jobsLogger, options.ReconcileConfigJobs),
+    jobsLogger, timeout: TimeSpan.FromSeconds(30), delay: TimeSpan.FromSeconds(1));
 
 app.Run();
 return 0;
