@@ -10,7 +10,12 @@ services:
     # build: .          # uncomment to build from source instead of pulling
     ports:
       - "8080:8080"
+    # Keep your own config outside the image: put it in ./config/appsettings.json and uncomment these lines
+    # (and drop the Jobs__0__* entries below, which would override the file's first job).
+    # volumes:
+    #   - ./config:/config:ro
     environment:
+      # CONFIG_FILE: /config/appsettings.json      # fail startup if the file is missing
       # Redis mode (used with --profile redis); the default is in-memory
       Scheduler__Storage: ${SCHEDULER_STORAGE:-InMemory}
       Scheduler__RedisConnectionString: redis:6379

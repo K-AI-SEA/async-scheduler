@@ -29,6 +29,11 @@ spec:
                 secretKeyRef: { name: async-scheduler-dashboard, key: password, optional: true }
             # Secrets: mount a Secret and point at it instead of a plain value —
             # - { name: Scheduler__RedisConnectionString_FILE, value: /secrets/redis }
+            # Config file (Jobs, Callers, ...) from a ConfigMap; uncomment this, volumeMounts and volumes:
+            #   kubectl create configmap async-scheduler-config --from-file=appsettings.json
+            # - { name: CONFIG_FILE, value: /config/appsettings.json }
+          # volumeMounts:
+          #   - { name: config, mountPath: /config, readOnly: true }
           readinessProbe:
             httpGet: { path: /health, port: 8080 }
           livenessProbe:
@@ -41,6 +46,9 @@ spec:
             runAsNonRoot: true
             readOnlyRootFilesystem: true
             allowPrivilegeEscalation: false
+      # volumes:
+      #   - name: config
+      #     configMap: { name: async-scheduler-config }
 ---
 apiVersion: v1
 kind: Service

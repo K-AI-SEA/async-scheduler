@@ -6,6 +6,10 @@ actually changed.
 
 ## Unreleased
 
+- Config can be mounted as a folder: `/config/appsettings.json` is read if present, and `CONFIG_FILE` names a file that
+  must exist. Environment variables still win.
+- **Behaviour change:** startup fails if `appsettings.json` is a directory, which is what Docker creates when the host
+  file of a mount is missing. It was ignored before, so the service ran on defaults.
 - Optional per-caller destination allowlist (`Callers`): a keyed caller (`/c/{key}/v1/...`) may register jobs only
   for its own destinations, anything else is `403` at registration. Without `Callers`, unchanged.
 - Tests pin that a recurring job forwards the registering request's headers.
