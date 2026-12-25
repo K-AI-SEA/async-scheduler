@@ -6,6 +6,7 @@ actually changed.
 
 ## Unreleased
 
+- Startup waits up to 30 seconds for Redis instead of crashing when it is not reachable at the first attempt.
 - Config can be mounted as a folder: `/config/appsettings.json` is read if present, and `CONFIG_FILE` names a file that
   must exist. Environment variables still win.
 - **Behaviour change:** startup fails if `appsettings.json` is a directory, which is what Docker creates when the host
